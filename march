@@ -1,693 +1,146 @@
-```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>デスポイント・必要兵士数 計算機</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="build" content="202612270007">
+  <title>March - 出撃兵士数計算</title>
   <style>
     :root {
-      --bg-color: #f3f4f6;
-      --card-bg: #ffffff;
-      --text-main: #1f2937;
-      --text-sub: #6b7280;
-      --border-color: #e5e7eb;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --primary-light: #eef2ff;
-      --success: #059669;
-      --success-bg: #ecfdf5;
-      --danger: #dc2626;
-      --radius: 14px;
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --border: #e5e7eb;
     }
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans CJK JP", "Original Yu Gothic", "Yu Gothic", sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-main);
-      line-height: 1.5;
-      padding: 16px 12px 40px;
-    }
-
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-    }
-
-    /* ヘッダー */
-    header {
-      text-align: center;
-      margin-bottom: 18px;
-    }
-
-    header h1 {
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--text-main);
-      letter-spacing: -0.02em;
-    }
-
-    header p {
-      font-size: 0.85rem;
-      color: var(--text-sub);
-      margin-top: 4px;
-    }
-
-    /* カード共通 */
-    .card {
-      background: var(--card-bg);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border-color);
-    }
-
-    .card-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      margin-bottom: 14px;
+      margin: 0;
+      min-height: 100vh;
       display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-main);
+      flex-direction: column;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
     }
 
-    /* フォーム要素 */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 640px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.02em;
+    }
+
     .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-group:last-child {
-      margin-bottom: 0;
+      margin-bottom: 1rem;
     }
 
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--text-main);
+      margin-bottom: 0.25rem;
     }
 
-    .label-badge {
-      display: inline-block;
-      background: var(--primary-light);
-      color: var(--primary);
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 6px;
-      margin-right: 4px;
-    }
-
-    .input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    input[type="number"],
-    select {
+    input[type="number"] {
       width: 100%;
-      font-size: 1.05rem;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border-color);
-      border-radius: 10px;
-      background-color: #fff;
-      color: var(--text-main);
-      transition: border-color 0.2s, box-shadow 0.2s;
-      appearance: none;
-      -webkit-appearance: none;
-    }
-
-    input[type="number"]:focus,
-    select:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
-    }
-
-    /* セレクトボックスの矢印 */
-    .select-wrapper {
-      position: relative;
-    }
-
-    .select-wrapper::after {
-      content: "▼";
-      font-size: 0.7rem;
-      color: var(--text-sub);
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-    }
-
-    /* 目標ポイントとTの2列レイアウト */
-    .row-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .helper-text {
-      font-size: 0.75rem;
-      color: var(--text-sub);
-      margin-top: 4px;
-    }
-
-    /* 計算ボタン */
-    .btn-primary {
-      width: 100%;
-      background-color: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 13px;
+      padding: 0.6rem 0.75rem;
       font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 8px;
-      transition: background-color 0.2s, transform 0.1s;
+      border: 1px solid var(--border);
+      border-radius: 8px;
     }
 
-    .btn-primary:hover {
-      background-color: var(--primary-hover);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
-
-    /* メイン結果エリア */
-    .result-card {
-      background: linear-gradient(145deg, #4f46e5, #3730a3);
-      color: #fff;
-      border: none;
-      text-align: center;
-      padding: 22px 18px;
-    }
-
-    .result-card.achieved {
-      background: linear-gradient(145deg, #059669, #047857);
-    }
-
-    .result-subtitle {
-      font-size: 0.85rem;
-      opacity: 0.9;
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-
-    .result-main-value {
-      font-size: 2.3rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      margin-bottom: 4px;
-      word-break: break-all;
-    }
-
-    .result-unit {
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin-left: 4px;
-    }
-
-    .result-details {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.2);
-      font-size: 0.85rem;
-    }
-
-    .result-detail-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .result-detail-label {
-      font-size: 0.72rem;
-      opacity: 0.8;
-    }
-
-    .result-detail-val {
-      font-weight: 700;
-      font-size: 0.95rem;
-    }
-
-    /* コピーボタン */
-    .btn-copy {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      margin-top: 16px;
-      padding: 9px 18px;
-      background-color: rgba(255, 255, 255, 0.18);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.2s, transform 0.1s;
-    }
-
-    .btn-copy:hover {
-      background-color: rgba(255, 255, 255, 0.28);
-    }
-
-    .btn-copy:active {
-      transform: scale(0.96);
-    }
-
-    /* トースト通知 */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background-color: #1f2937;
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s, transform 0.25s;
-      z-index: 1000;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-      white-space: nowrap;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* 一覧テーブル */
-    .table-wrapper {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    table {
+    button {
       width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-      text-align: right;
-    }
-
-    th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    th {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-sub);
-      background-color: #f9fafb;
-      white-space: nowrap;
-    }
-
-    th:first-child, td:first-child {
-      text-align: left;
-      padding-left: 10px;
-    }
-
-    th:last-child, td:last-child {
-      padding-right: 10px;
-    }
-
-    tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    tbody tr {
-      cursor: pointer;
-      transition: background-color 0.15s;
-    }
-
-    tbody tr:hover {
-      background-color: #f9fafb;
-    }
-
-    tbody tr.selected {
-      background-color: var(--primary-light);
-      color: var(--primary);
-      font-weight: 700;
-    }
-
-    tbody tr.selected td {
-      border-bottom-color: #c7d2fe;
-    }
-
-    .t-badge {
-      display: inline-block;
-      min-width: 34px;
-      text-align: center;
-      font-weight: 700;
-    }
-
-    .selected .t-badge {
-      background-color: var(--primary);
+      padding: 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
       color: #fff;
-      padding: 1px 6px;
-      border-radius: 6px;
+      background-color: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
     }
 
-    /* エラー表示 */
-    .error-msg {
-      color: var(--danger);
-      font-size: 0.8rem;
-      margin-top: 6px;
-      display: none;
+    button:hover {
+      opacity: 0.92;
     }
 
-    footer {
+    .result {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      background: #eff6ff;
+      border-radius: 8px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .site-footer {
+      padding: 1.5rem 1rem;
       text-align: center;
       font-size: 0.75rem;
-      color: var(--text-sub);
-      margin-top: 8px;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
+  <main>
+    <div class="card">
+      <h1>March</h1>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-top: -0.5rem;">
+        出撃兵士数を計算するツール
+      </p>
 
-  <div class="container">
-    <header>
-      <h1>デスポイント・必要兵士数 計算機</h1>
-      <p>目標達成までに必要な病院送りの人数を自動計算</p>
-    </header>
-
-    <!-- 入力フォームカード -->
-    <section class="card" aria-label="入力フォーム">
       <div class="form-group">
-        <label for="currentDeathPts">
-          <span class="label-badge">①</span>今のデスポイント
-        </label>
-        <input type="number" id="currentDeathPts" value="15951135" min="0" inputmode="numeric" placeholder="例: 15951135">
-        <div class="helper-text" id="deathPtsPreview">現在: 15,951,135</div>
+        <label for="capacity">最大出撃上限</label>
+        <input type="number" id="capacity" placeholder="例: 100000" min="0">
       </div>
 
       <div class="form-group">
-        <label for="currentPts">
-          <span class="label-badge">②</span>現在のポイント
-        </label>
-        <input type="number" id="currentPts" value="9550" min="0" inputmode="numeric" placeholder="例: 9550">
+        <label for="ratio">編成割合（%）</label>
+        <input type="number" id="ratio" placeholder="例: 50" min="0" max="100">
       </div>
 
-      <div class="row-2col">
-        <div class="form-group">
-          <label for="tierSelect">使用する兵士のT</label>
-          <div class="select-wrapper">
-            <select id="tierSelect">
-              <!-- JSでT1〜T12を生成 -->
-            </select>
-          </div>
-        </div>
+      <button type="button" id="calc-btn">計算する</button>
 
-        <div class="form-group">
-          <label for="targetPts">目標ポイント</label>
-          <input type="number" id="targetPts" value="10000" min="1" inputmode="numeric" placeholder="10000">
-        </div>
-      </div>
+      <div class="result" id="result">結果がここに表示されます</div>
+    </div>
+  </main>
 
-      <div class="error-msg" id="errorMsg">正しい数値を入力してください。</div>
-      <button type="button" class="btn-primary" id="calcBtn">計算する</button>
-    </section>
-
-    <!-- メイン結果カード -->
-    <section class="card result-card" id="resultCard" aria-live="polite">
-      <div class="result-subtitle" id="resultSubtitle">T9（45pt/人）の必要人数</div>
-      <div class="result-main-value" id="resultMainValue">23,309<span class="result-unit">人</span></div>
-
-      <div class="result-details" id="resultDetails">
-        <div class="result-detail-item">
-          <span class="result-detail-label">必要なデスポイント(⑨)</span>
-          <span class="result-detail-val" id="detailRequiredDeath">1,048,865</span>
-        </div>
-        <div class="result-detail-item">
-          <span class="result-detail-label">目標超過分</span>
-          <span class="result-detail-val" id="detailExcess">+40 pt</span>
-        </div>
-      </div>
-
-      <button type="button" class="btn-copy" id="copyBtn">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg>
-        <span id="copyBtnText">結果をコピー</span>
-      </button>
-    </section>
-
-    <!-- 他のTで送る場合の一覧テーブル -->
-    <section class="card">
-      <h2 class="card-title">他のT（T1〜T12）で送る場合の目安</h2>
-      <p class="helper-text" style="margin-top: -8px; margin-bottom: 10px;">行をタップするとそのTを選択できます。</p>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>T</th>
-              <th>1人あたり</th>
-              <th>必要人数</th>
-              <th>超過分</th>
-            </tr>
-          </thead>
-          <tbody id="tierTableBody">
-            <!-- JSで動的生成 -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <footer>
-      ※必要人数は目標に確実に届くよう小数点以下を切り上げて計算しています。
-    </footer>
-  </div>
-
-  <!-- コピー完了トースト -->
-  <div class="toast" id="toast">コピーしました！</div>
+  <footer class="site-footer">
+    <small>ver. 202612270007</small>
+  </footer>
 
   <script>
-    (function () {
-      // Tごとのポイントテーブル
-      const TIER_POINTS = [
-        { tier: 'T1', pts: 4 },
-        { tier: 'T2', pts: 6 },
-        { tier: 'T3', pts: 8 },
-        { tier: 'T4', pts: 12 },
-        { tier: 'T5', pts: 15 },
-        { tier: 'T6', pts: 20 },
-        { tier: 'T7', pts: 25 },
-        { tier: 'T8', pts: 33 },
-        { tier: 'T9', pts: 45 },
-        { tier: 'T10', pts: 60 },
-        { tier: 'T11', pts: 80 },
-        { tier: 'T12', pts: 100 }
-      ];
+    document.getElementById('calc-btn').addEventListener('click', () => {
+      const capacity = Number(document.getElementById('capacity').value) || 0;
+      const ratio = Number(document.getElementById('ratio').value) || 0;
+      const troops = Math.floor(capacity * (ratio / 100));
 
-      // DOM要素の取得
-      const elDeathPts = document.getElementById('currentDeathPts');
-      const elDeathPtsPreview = document.getElementById('deathPtsPreview');
-      const elCurrentPts = document.getElementById('currentPts');
-      const elTargetPts = document.getElementById('targetPts');
-      const elTierSelect = document.getElementById('tierSelect');
-      const elCalcBtn = document.getElementById('calcBtn');
-      const elErrorMsg = document.getElementById('errorMsg');
-
-      const elResultCard = document.getElementById('resultCard');
-      const elResultSubtitle = document.getElementById('resultSubtitle');
-      const elResultMainValue = document.getElementById('resultMainValue');
-      const elResultDetails = document.getElementById('resultDetails');
-      const elDetailRequiredDeath = document.getElementById('detailRequiredDeath');
-      const elDetailExcess = document.getElementById('detailExcess');
-      const elCopyBtn = document.getElementById('copyBtn');
-      const elCopyBtnText = document.getElementById('copyBtnText');
-
-      const elTierTableBody = document.getElementById('tierTableBody');
-      const elToast = document.getElementById('toast');
-
-      let latestCopyText = '';
-
-      // 数値フォーマット用関数（3桁カンマ）
-      const fmt = (num) => Number(num).toLocaleString('ja-JP');
-
-      // ドロップダウン初期化（デフォルト: T9）
-      function initTierSelect() {
-        TIER_POINTS.forEach(({ tier, pts }) => {
-          const option = document.createElement('option');
-          option.value = tier;
-          option.textContent = `${tier} (${pts} pt/人)`;
-          if (tier === 'T9') option.selected = true;
-          elTierSelect.appendChild(option);
-        });
-      }
-
-      // 計算と描画のメイン処理
-      function calculate() {
-        const s1 = Number(elDeathPts.value);
-        const s2 = Number(elCurrentPts.value);
-        const target = Number(elTargetPts.value);
-        const selectedTier = elTierSelect.value;
-        const tierInfo = TIER_POINTS.find((t) => t.tier === selectedTier) || TIER_POINTS[8];
-
-        // プレビュー更新
-        if (!isNaN(s1) && elDeathPts.value !== '') {
-          elDeathPtsPreview.textContent = `現在: ${fmt(s1)}`;
-        } else {
-          elDeathPtsPreview.textContent = '現在: -';
-        }
-
-        // バリデーション
-        if (
-          elDeathPts.value === '' ||
-          elCurrentPts.value === '' ||
-          elTargetPts.value === '' ||
-          isNaN(s1) || isNaN(s2) || isNaN(target) ||
-          s1 < 0 || s2 < 0 || target <= 0
-        ) {
-          elErrorMsg.style.display = 'block';
-          return;
-        }
-        elErrorMsg.style.display = 'none';
-
-        // 計算ステップ
-        const s3 = target - s2;
-        const s4 = Math.floor(s1 / 500000) * 500000;
-
-        // すでに目標達成済みの場合
-        if (s3 <= 0) {
-          elResultCard.classList.add('achieved');
-          elResultSubtitle.textContent = `目標ポイント（${fmt(target)}pt）`;
-          elResultMainValue.innerHTML = '目標達成済み';
-          elResultDetails.style.display = 'none';
-          latestCopyText = `目標達成済み（現在: ${fmt(s2)} / 目標: ${fmt(target)}）`;
-
-          renderTable(0, selectedTier, true);
-          return;
-        }
-
-        elResultCard.classList.remove('achieved');
-        elResultDetails.style.display = 'flex';
-
-        const s5 = Math.floor(s3 / 200);
-        const s6 = s5 + 1;
-        const s7 = 500000 * s6;
-        const s8 = s4 + s7;
-        const s9 = s8 - s1; // 必要なデスポイント
-        const safeS9 = Math.max(0, s9);
-
-        const s10Raw = safeS9 / tierInfo.pts;
-        const s10 = Math.ceil(s10Raw);
-        const excess = s10 * tierInfo.pts - safeS9;
-
-        // メイン結果の反映
-        elResultSubtitle.textContent = `${tierInfo.tier}（${tierInfo.pts}pt/人）の必要人数`;
-        elResultMainValue.innerHTML = `${fmt(s10)}<span class="result-unit">人</span>`;
-        elDetailRequiredDeath.textContent = fmt(safeS9);
-        elDetailExcess.textContent = `+${fmt(excess)} pt`;
-
-        latestCopyText = `${tierInfo.tier}: ${fmt(s10)}人（必要デスポイント: ${fmt(safeS9)} / 超過分: +${fmt(excess)}pt）`;
-
-        // 一覧テーブルの反映
-        renderTable(safeS9, selectedTier, false);
-      }
-
-      // 他のTで送る場合の一覧テーブル生成
-      function renderTable(requiredDeath, selectedTier, isAchieved) {
-        elTierTableBody.innerHTML = '';
-        TIER_POINTS.forEach(({ tier, pts }) => {
-          const tr = document.createElement('tr');
-          if (tier === selectedTier) tr.classList.add('selected');
-
-          const count = isAchieved ? 0 : Math.ceil(requiredDeath / pts);
-          const excess = isAchieved ? 0 : count * pts - requiredDeath;
-
-          tr.innerHTML = `
-            <td><span class="t-badge">${tier}</span></td>
-            <td>${pts} pt</td>
-            <td>${fmt(count)}人</td>
-            <td>+${fmt(excess)} pt</td>
-          `;
-
-          // 行タップでTを切り替え
-          tr.addEventListener('click', () => {
-            elTierSelect.value = tier;
-            calculate();
-          });
-
-          elTierTableBody.appendChild(tr);
-        });
-      }
-
-      // コピー処理（iFrame制限も考慮したフォールバック付き）
-      function copyResult() {
-        if (!latestCopyText) return;
-
-        const onSuccess = () => {
-          elCopyBtnText.textContent = 'コピーしました！';
-          elToast.classList.add('show');
-          setTimeout(() => {
-            elCopyBtnText.textContent = '結果をコピー';
-            elToast.classList.remove('show');
-          }, 2000);
-        };
-
-        // iFrame等での互換性を考慮してexecCommandを優先フォールバック
-        const textarea = document.createElement('textarea');
-        textarea.value = latestCopyText;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        try {
-          const successful = document.execCommand('copy');
-          if (successful) {
-            onSuccess();
-          } else if (navigator.clipboard) {
-            navigator.clipboard.writeText(latestCopyText).then(onSuccess);
-          }
-        } catch (err) {
-          if (navigator.clipboard) {
-            navigator.clipboard.writeText(latestCopyText).then(onSuccess);
-          }
-        }
-        document.body.removeChild(textarea);
-      }
-
-      // イベントリスナー登録（リアルタイム計算）
-      [elDeathPts, elCurrentPts, elTargetPts].forEach((el) => {
-        el.addEventListener('input', calculate);
-      });
-      elTierSelect.addEventListener('change', calculate);
-      elCalcBtn.addEventListener('click', calculate);
-      elCopyBtn.addEventListener('click', copyResult);
-
-      // 初期化・初回計算
-      initTierSelect();
-      calculate();
-    })();
+      document.getElementById('result').textContent =
+        `出撃兵士数: ${troops.toLocaleString()} 人`;
+    });
   </script>
 </body>
 </html>
-```
