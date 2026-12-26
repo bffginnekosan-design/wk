@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>デスポイント・必要兵士数 計算機</title>
+  <title>荒野の王 デスポイント計算機</title>
   <style>
     :root {
       --bg-color: #f3f4f6;
@@ -55,10 +55,15 @@
       letter-spacing: -0.02em;
     }
 
-    header p {
-      font-size: 0.85rem;
-      color: var(--text-sub);
-      margin-top: 4px;
+    .target-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 12px;
+      background-color: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 999px;
     }
 
     /* カード共通 */
@@ -109,12 +114,6 @@
       margin-right: 4px;
     }
 
-    .input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
     input[type="number"],
     select {
       width: 100%;
@@ -139,6 +138,14 @@
     /* セレクトボックスの矢印 */
     .select-wrapper {
       position: relative;
+      display: block;
+    }
+
+    .select-wrapper select {
+      position: relative;
+      z-index: 1;
+      padding-right: 34px;
+      cursor: pointer;
     }
 
     .select-wrapper::after {
@@ -150,13 +157,7 @@
       top: 50%;
       transform: translateY(-50%);
       pointer-events: none;
-    }
-
-    /* 目標ポイントとTの2列レイアウト */
-    .row-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      z-index: 2;
     }
 
     .helper-text {
@@ -195,6 +196,11 @@
       border: none;
       text-align: center;
       padding: 22px 18px;
+      transition: background 0.25s ease;
+    }
+
+    .result-card.idle {
+      background: linear-gradient(145deg, #64748b, #475569);
     }
 
     .result-card.achieved {
@@ -203,7 +209,7 @@
 
     .result-subtitle {
       font-size: 0.85rem;
-      opacity: 0.9;
+      opacity: 0.92;
       margin-bottom: 6px;
       font-weight: 600;
     }
@@ -212,9 +218,16 @@
       font-size: 2.3rem;
       font-weight: 800;
       letter-spacing: -0.02em;
-      line-height: 1.2;
+      line-height: 1.25;
       margin-bottom: 4px;
-      word-break: break-all;
+      word-break: break-word;
+    }
+
+    .result-card.idle .result-main-value {
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.6;
+      padding: 8px 4px;
     }
 
     .result-unit {
@@ -226,7 +239,7 @@
     .result-details {
       display: flex;
       justify-content: center;
-      gap: 16px;
+      gap: 20px;
       margin-top: 14px;
       padding-top: 14px;
       border-top: 1px solid rgba(255, 255, 255, 0.2);
@@ -241,7 +254,7 @@
 
     .result-detail-label {
       font-size: 0.72rem;
-      opacity: 0.8;
+      opacity: 0.85;
     }
 
     .result-detail-val {
@@ -267,12 +280,17 @@
       transition: background-color 0.2s, transform 0.1s;
     }
 
-    .btn-copy:hover {
+    .btn-copy:hover:not(:disabled) {
       background-color: rgba(255, 255, 255, 0.28);
     }
 
-    .btn-copy:active {
+    .btn-copy:active:not(:disabled) {
       transform: scale(0.96);
+    }
+
+    .btn-copy:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     /* トースト通知 */
@@ -399,8 +417,8 @@
 
   <div class="container">
     <header>
-      <h1>デスポイント・必要兵士数 計算機</h1>
-      <p>目標達成までに必要な病院送りの人数を自動計算</p>
+      <h1>荒野の王 デスポイント計算機</h1>
+      <div class="target-badge">目標: 10,000 pt（全報酬）</div>
     </header>
 
     <!-- 入力フォームカード -->
@@ -409,30 +427,34 @@
         <label for="currentDeathPts">
           <span class="label-badge">①</span>今のデスポイント
         </label>
-        <input type="number" id="currentDeathPts" value="15951135" min="0" inputmode="numeric" placeholder="例: 15951135">
-        <div class="helper-text" id="deathPtsPreview">現在: 15,951,135</div>
+        <input type="number" id="currentDeathPts" min="0" inputmode="numeric" placeholder="例: 15951135">
+        <div class="helper-text" id="deathPtsPreview">現在: -</div>
       </div>
 
       <div class="form-group">
         <label for="currentPts">
           <span class="label-badge">②</span>現在のポイント
         </label>
-        <input type="number" id="currentPts" value="9550" min="0" inputmode="numeric" placeholder="例: 9550">
+        <input type="number" id="currentPts" min="0" inputmode="numeric" placeholder="例: 9550">
       </div>
 
-      <div class="row-2col">
-        <div class="form-group">
-          <label for="tierSelect">使用する兵士のT</label>
-          <div class="select-wrapper">
-            <select id="tierSelect">
-              <!-- JSでT1〜T12を生成 -->
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="targetPts">目標ポイント</label>
-          <input type="number" id="targetPts" value="10000" min="1" inputmode="numeric" placeholder="10000">
+      <div class="form-group">
+        <label for="tierSelect">使用する兵士ランク</label>
+        <div class="select-wrapper">
+          <select id="tierSelect">
+            <option value="T1">T1 (4pt)</option>
+            <option value="T2">T2 (6pt)</option>
+            <option value="T3">T3 (8pt)</option>
+            <option value="T4">T4 (12pt)</option>
+            <option value="T5">T5 (15pt)</option>
+            <option value="T6">T6 (20pt)</option>
+            <option value="T7">T7 (25pt)</option>
+            <option value="T8">T8 (33pt)</option>
+            <option value="T9" selected>T9 (45pt)</option>
+            <option value="T10">T10 (60pt)</option>
+            <option value="T11">T11 (80pt)</option>
+            <option value="T12">T12 (100pt)</option>
+          </select>
         </div>
       </div>
 
@@ -441,22 +463,22 @@
     </section>
 
     <!-- メイン結果カード -->
-    <section class="card result-card" id="resultCard" aria-live="polite">
-      <div class="result-subtitle" id="resultSubtitle">T9（45pt/人）の必要人数</div>
-      <div class="result-main-value" id="resultMainValue">23,309<span class="result-unit">人</span></div>
+    <section class="card result-card idle" id="resultCard" aria-live="polite">
+      <div class="result-subtitle" id="resultSubtitle">入力待ち</div>
+      <div class="result-main-value" id="resultMainValue">①と②を入力すると、必要な兵士数が自動計算されます</div>
 
-      <div class="result-details" id="resultDetails">
+      <div class="result-details" id="resultDetails" style="display: none;">
         <div class="result-detail-item">
-          <span class="result-detail-label">必要なデスポイント(⑨)</span>
-          <span class="result-detail-val" id="detailRequiredDeath">1,048,865</span>
+          <span class="result-detail-label">必要なデスポイント</span>
+          <span class="result-detail-val" id="detailRequiredDeath">-</span>
         </div>
         <div class="result-detail-item">
           <span class="result-detail-label">目標超過分</span>
-          <span class="result-detail-val" id="detailExcess">+40 pt</span>
+          <span class="result-detail-val" id="detailExcess">-</span>
         </div>
       </div>
 
-      <button type="button" class="btn-copy" id="copyBtn">
+      <button type="button" class="btn-copy" id="copyBtn" disabled style="display: none;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -467,13 +489,13 @@
 
     <!-- 他のTで送る場合の一覧テーブル -->
     <section class="card">
-      <h2 class="card-title">他のT（T1〜T12）で送る場合の目安</h2>
-      <p class="helper-text" style="margin-top: -8px; margin-bottom: 10px;">行をタップするとそのTを選択できます。</p>
+      <h2 class="card-title">T1〜T12 必要人数一覧</h2>
+      <p class="helper-text" style="margin-top: -8px; margin-bottom: 10px;">行をタップするとそのランクを選択できます。</p>
       <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>T</th>
+              <th>ランク</th>
               <th>1人あたり</th>
               <th>必要人数</th>
               <th>超過分</th>
@@ -488,7 +510,7 @@
 
     <footer>
       ※必要人数は目標に確実に届くよう小数点以下を切り上げて計算しています。
-      <div class="version-info">ver. 202612270014</div>
+      <div class="version-info">ver. 202612270038</div>
     </footer>
   </div>
 
@@ -497,7 +519,10 @@
 
   <script>
     (function () {
-      // Tごとのポイントテーブル
+      // 目標ポイント（固定）
+      const TARGET_POINTS = 10000;
+
+      // 兵士ランクごとのポイントテーブル
       const TIER_POINTS = [
         { tier: 'T1', pts: 4 },
         { tier: 'T2', pts: 6 },
@@ -513,11 +538,65 @@
         { tier: 'T12', pts: 100 }
       ];
 
+      // 荒野の王 序盤10段階（1,000,000Ptまで、累計3,300Pt）
+      const EARLY_STAGES_RAW = [
+        { death: 10000, add: 100 },
+        { death: 20000, add: 150 },
+        { death: 40000, add: 200 },
+        { death: 100000, add: 250 },
+        { death: 200000, add: 300 },
+        { death: 300000, add: 350 },
+        { death: 400000, add: 400 },
+        { death: 600000, add: 450 },
+        { death: 800000, add: 500 },
+        { death: 1000000, add: 600 }
+      ];
+
+      // 累計ポイントを付与した段階テーブルを構築
+      let runningSum = 0;
+      const EARLY_STAGES = EARLY_STAGES_RAW.map((stage) => {
+        runningSum += stage.add;
+        return { death: stage.death, add: stage.add, cum: runningSum };
+      });
+
+      // 現在のデスポイントから到達済みの累計荒野Ptを求める
+      function getBaseCumPt(deathPt) {
+        if (deathPt < 10000) return 0;
+        if (deathPt <= 1000000) {
+          let cum = 0;
+          for (let i = 0; i < EARLY_STAGES.length; i++) {
+            if (deathPt >= EARLY_STAGES[i].death) {
+              cum = EARLY_STAGES[i].cum;
+            } else {
+              break;
+            }
+          }
+          return cum;
+        }
+        // 1,000,000超は500,000ごとに+200
+        const extraSteps = Math.floor((deathPt - 1000000) / 500000);
+        return 3300 + extraSteps * 200;
+      }
+
+      // 目標の累計荒野Pt以上を達成できる最小の段階のデスポイントを求める
+      function getTargetDeathPt(targetCumPt) {
+        if (targetCumPt <= 0) return 0;
+        if (targetCumPt <= 3300) {
+          for (let i = 0; i < EARLY_STAGES.length; i++) {
+            if (EARLY_STAGES[i].cum >= targetCumPt) {
+              return EARLY_STAGES[i].death;
+            }
+          }
+        }
+        // 3,300超は500,000ごとに+200
+        const extraSteps = Math.ceil((targetCumPt - 3300) / 200);
+        return 1000000 + extraSteps * 500000;
+      }
+
       // DOM要素の取得
       const elDeathPts = document.getElementById('currentDeathPts');
       const elDeathPtsPreview = document.getElementById('deathPtsPreview');
       const elCurrentPts = document.getElementById('currentPts');
-      const elTargetPts = document.getElementById('targetPts');
       const elTierSelect = document.getElementById('tierSelect');
       const elCalcBtn = document.getElementById('calcBtn');
       const elErrorMsg = document.getElementById('errorMsg');
@@ -539,56 +618,59 @@
       // 数値フォーマット用関数（3桁カンマ）
       const fmt = (num) => Number(num).toLocaleString('ja-JP');
 
-      // ドロップダウン初期化（デフォルト: T9）
-      function initTierSelect() {
-        TIER_POINTS.forEach(({ tier, pts }) => {
-          const option = document.createElement('option');
-          option.value = tier;
-          option.textContent = `${tier} (${pts} pt/人)`;
-          if (tier === 'T9') option.selected = true;
-          elTierSelect.appendChild(option);
-        });
-      }
-
       // 計算と描画のメイン処理
       function calculate() {
-        const s1 = Number(elDeathPts.value);
-        const s2 = Number(elCurrentPts.value);
-        const target = Number(elTargetPts.value);
+        const deathRaw = elDeathPts.value.trim();
+        const ptsRaw = elCurrentPts.value.trim();
         const selectedTier = elTierSelect.value;
         const tierInfo = TIER_POINTS.find((t) => t.tier === selectedTier) || TIER_POINTS[8];
 
-        // プレビュー更新
-        if (!isNaN(s1) && elDeathPts.value !== '') {
-          elDeathPtsPreview.textContent = `現在: ${fmt(s1)}`;
+        // 現在のデスポイントのプレビュー更新
+        if (deathRaw !== '' && !isNaN(Number(deathRaw))) {
+          elDeathPtsPreview.textContent = `現在: ${fmt(Number(deathRaw))}`;
         } else {
           elDeathPtsPreview.textContent = '現在: -';
         }
 
+        // 初期状態（①または②が空欄のとき）
+        if (deathRaw === '' || ptsRaw === '') {
+          elErrorMsg.style.display = 'none';
+          elResultCard.classList.remove('achieved');
+          elResultCard.classList.add('idle');
+          elResultSubtitle.textContent = '入力待ち';
+          elResultMainValue.textContent = '①と②を入力すると、必要な兵士数が自動計算されます';
+          elResultDetails.style.display = 'none';
+          elCopyBtn.disabled = true;
+          elCopyBtn.style.display = 'none';
+          latestCopyText = '';
+
+          renderTable(null, selectedTier, false);
+          return;
+        }
+
+        const currentDeathPt = Number(deathRaw);
+        const currentEventPt = Number(ptsRaw);
+
         // バリデーション
-        if (
-          elDeathPts.value === '' ||
-          elCurrentPts.value === '' ||
-          elTargetPts.value === '' ||
-          isNaN(s1) || isNaN(s2) || isNaN(target) ||
-          s1 < 0 || s2 < 0 || target <= 0
-        ) {
+        if (isNaN(currentDeathPt) || isNaN(currentEventPt) || currentDeathPt < 0 || currentEventPt < 0) {
           elErrorMsg.style.display = 'block';
           return;
         }
         elErrorMsg.style.display = 'none';
+        elResultCard.classList.remove('idle');
 
-        // 計算ステップ
-        const s3 = target - s2;
-        const s4 = Math.floor(s1 / 500000) * 500000;
+        // 1. 必要な荒野ポイント
+        const neededEventPt = TARGET_POINTS - currentEventPt;
 
         // すでに目標達成済みの場合
-        if (s3 <= 0) {
+        if (neededEventPt <= 0) {
           elResultCard.classList.add('achieved');
-          elResultSubtitle.textContent = `目標ポイント（${fmt(target)}pt）`;
-          elResultMainValue.innerHTML = '目標達成済み';
+          elResultSubtitle.textContent = `目標ポイント（${fmt(TARGET_POINTS)}pt）`;
+          elResultMainValue.textContent = '目標達成済み！';
           elResultDetails.style.display = 'none';
-          latestCopyText = `目標達成済み（現在: ${fmt(s2)} / 目標: ${fmt(target)}）`;
+          elCopyBtn.disabled = false;
+          elCopyBtn.style.display = 'inline-flex';
+          latestCopyText = `目標達成済み！（現在: ${fmt(currentEventPt)} / 目標: ${fmt(TARGET_POINTS)}）`;
 
           renderTable(0, selectedTier, true);
           return;
@@ -596,28 +678,32 @@
 
         elResultCard.classList.remove('achieved');
         elResultDetails.style.display = 'flex';
+        elCopyBtn.disabled = false;
+        elCopyBtn.style.display = 'inline-flex';
 
-        const s5 = Math.floor(s3 / 200);
-        const s6 = s5 + 1;
-        const s7 = 500000 * s6;
-        const s8 = s4 + s7;
-        const s9 = s8 - s1; // 必要なデスポイント
-        const safeS9 = Math.max(0, s9);
+        // 2. 現在の到達済み累計荒野Pt
+        const baseCumPt = getBaseCumPt(currentDeathPt);
+        // 3. 必要な到達累計荒野Pt
+        const targetCumPt = baseCumPt + neededEventPt;
+        // 4. targetCumPt以上を達成できる最小の段階のデスポイント
+        const targetDeathPt = getTargetDeathPt(targetCumPt);
+        // 5. 必要な追加デスポイント
+        const neededDeathPt = Math.max(0, targetDeathPt - currentDeathPt);
 
-        const s10Raw = safeS9 / tierInfo.pts;
-        const s10 = Math.ceil(s10Raw);
-        const excess = s10 * tierInfo.pts - safeS9;
+        // 6. 必要人数と超過分
+        const requiredCount = Math.ceil(neededDeathPt / tierInfo.pts);
+        const excess = requiredCount * tierInfo.pts - neededDeathPt;
 
         // メイン結果の反映
         elResultSubtitle.textContent = `${tierInfo.tier}（${tierInfo.pts}pt/人）の必要人数`;
-        elResultMainValue.innerHTML = `${fmt(s10)}<span class="result-unit">人</span>`;
-        elDetailRequiredDeath.textContent = fmt(safeS9);
+        elResultMainValue.innerHTML = `${fmt(requiredCount)}<span class="result-unit">人</span>`;
+        elDetailRequiredDeath.textContent = fmt(neededDeathPt);
         elDetailExcess.textContent = `+${fmt(excess)} pt`;
 
-        latestCopyText = `${tierInfo.tier}: ${fmt(s10)}人（必要デスポイント: ${fmt(safeS9)} / 超過分: +${fmt(excess)}pt）`;
+        latestCopyText = `${tierInfo.tier}: ${fmt(requiredCount)}人（必要デスポイント: ${fmt(neededDeathPt)} / 超過分: +${fmt(excess)}pt）`;
 
         // 一覧テーブルの反映
-        renderTable(safeS9, selectedTier, false);
+        renderTable(neededDeathPt, selectedTier, false);
       }
 
       // 他のTで送る場合の一覧テーブル生成
@@ -627,15 +713,23 @@
           const tr = document.createElement('tr');
           if (tier === selectedTier) tr.classList.add('selected');
 
-          const count = isAchieved ? 0 : Math.ceil(requiredDeath / pts);
-          const excess = isAchieved ? 0 : count * pts - requiredDeath;
-
-          tr.innerHTML = `
-            <td><span class="t-badge">${tier}</span></td>
-            <td>${pts} pt</td>
-            <td>${fmt(count)}人</td>
-            <td>+${fmt(excess)} pt</td>
-          `;
+          if (requiredDeath === null) {
+            tr.innerHTML = `
+              <td><span class="t-badge">${tier}</span></td>
+              <td>${pts} pt</td>
+              <td>-</td>
+              <td>-</td>
+            `;
+          } else {
+            const count = isAchieved ? 0 : Math.ceil(requiredDeath / pts);
+            const excess = isAchieved ? 0 : count * pts - requiredDeath;
+            tr.innerHTML = `
+              <td><span class="t-badge">${tier}</span></td>
+              <td>${pts} pt</td>
+              <td>${fmt(count)}人</td>
+              <td>+${fmt(excess)} pt</td>
+            `;
+          }
 
           // 行タップでTを切り替え
           tr.addEventListener('click', () => {
@@ -660,7 +754,6 @@
           }, 2000);
         };
 
-        // iFrame等での互換性を考慮してexecCommandを優先フォールバック
         const textarea = document.createElement('textarea');
         textarea.value = latestCopyText;
         textarea.style.position = 'fixed';
@@ -684,15 +777,15 @@
       }
 
       // イベントリスナー登録（リアルタイム計算）
-      [elDeathPts, elCurrentPts, elTargetPts].forEach((el) => {
+      [elDeathPts, elCurrentPts].forEach((el) => {
         el.addEventListener('input', calculate);
       });
       elTierSelect.addEventListener('change', calculate);
+      elTierSelect.addEventListener('input', calculate);
       elCalcBtn.addEventListener('click', calculate);
       elCopyBtn.addEventListener('click', copyResult);
 
-      // 初期化・初回計算
-      initTierSelect();
+      // 初回計算
       calculate();
     })();
   </script>
