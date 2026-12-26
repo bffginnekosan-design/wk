@@ -472,7 +472,7 @@
           <span class="result-detail-val" id="detailRequiredDeath">-</span>
         </div>
         <div class="result-detail-item">
-          <span class="result-detail-label">目標超過分</span>
+          <span class="result-detail-label">目標超過分（200pt刻み目安）</span>
           <span class="result-detail-val" id="detailExcess">-</span>
         </div>
       </div>
@@ -509,7 +509,7 @@
 
     <footer>
       ※必要人数は目標に確実に届くよう小数点以下を切り上げて計算しています。
-      <div class="version-info">ver. 202612270041</div>
+      <div class="version-info">ver. 202612270129</div>
     </footer>
   </div>
 
@@ -617,20 +617,20 @@
       // 数値フォーマット用関数（3桁カンマ）
       const fmt = (num) => Number(num).toLocaleString('ja-JP');
 
+      // 超過デスポイントを「200pt刻みで獲得する前提」の目安文字列に整形
+      function formatExcessWith200Step(excessDeathPt) {
+        const safeExcess = Math.max(0, excessDeathPt);
+        const slotCount = (safeExcess / 200).toFixed(1).replace(/\.0$/, '');
+        const remainder = safeExcess % 200;
+        return `+${fmt(safeExcess)}（200pt枠: +${slotCount} / 端数+${fmt(remainder)}）`;
+      }
+
       // 計算と描画のメイン処理
       function calculate() {
         const deathRaw = elDeathPts.value.trim();
         const ptsRaw = elCurrentPts.value.trim();
         const selectedTier = elTierSelect.value;
         const tierInfo = TIER_POINTS.find((t) => t.tier === selectedTier) || TIER_POINTS[8];
-
-        // 現在のデスポイントのプレビュー更新
-        if (deathRaw !== '' && !isNaN(Number(deathRaw))) {
-          elDeathPtsPreview.textContent = `現在: ${fmt(Number(deathRaw))}`;
-        } else {
-          elDeathPtsPreview.textContent = '現在: -';
-        }
-
         // 初期状態（①または②が空欄のとき）
         if (deathRaw === '' || ptsRaw === '') {
           elErrorMsg.style.display = 'none';
@@ -692,14 +692,15 @@
         // 6. 必要人数と超過分
         const requiredCount = Math.ceil(neededDeathPt / tierInfo.pts);
         const excess = requiredCount * tierInfo.pts - neededDeathPt;
+        const excessFormatted = formatExcessWith200Step(excess);
 
         // メイン結果の反映
         elResultSubtitle.textContent = `${tierInfo.tier}（${tierInfo.pts}pt/人）の必要人数`;
         elResultMainValue.innerHTML = `${fmt(requiredCount)}<span class="result-unit">人</span>`;
         elDetailRequiredDeath.textContent = fmt(neededDeathPt);
-        elDetailExcess.textContent = `+${fmt(excess)} pt`;
+        elDetailExcess.textContent = excessFormatted;
 
-        latestCopyText = `${tierInfo.tier}: ${fmt(requiredCount)}人（必要デスポイント: ${fmt(neededDeathPt)} / 超過分: +${fmt(excess)}pt）`;
+        latestCopyText = `${tierInfo.tier}: ${fmt(requiredCount)}人（必要デスポイント: ${fmt(neededDeathPt)} / 超過: ${excessFormatted}）`;
 
         // 一覧テーブルの反映
         renderTable(neededDeathPt, selectedTier, false);
@@ -722,11 +723,12 @@
           } else {
             const count = isAchieved ? 0 : Math.ceil(requiredDeath / pts);
             const excess = isAchieved ? 0 : count * pts - requiredDeath;
+            const excessLabel = isAchieved ? '+0（200pt枠: +0 / 端数+0）' : formatExcessWith200Step(excess);
             tr.innerHTML = `
               <td><span class="t-badge">${tier}</span></td>
               <td>${pts} pt</td>
               <td>${fmt(count)}人</td>
-              <td>+${fmt(excess)} pt</td>
+              <td>${excessLabel}</td>
             `;
           }
 
@@ -790,4 +792,3 @@
   </script>
 </body>
 </html>
-
