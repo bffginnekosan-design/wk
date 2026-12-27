@@ -6,19 +6,19 @@
   <title>荒野の王 デスポイント計算機</title>
   <style>
     :root {
-      --bg-color: #f3f4f6;
+      --bg-color: #fdf8f5;
       --card-bg: #ffffff;
-      --text-main: #1f2937;
-      --text-sub: #6b7280;
-      --border-color: #e5e7eb;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --primary-light: #eef2ff;
+      --text-main: #2d241e;
+      --text-sub: #7a6a5f;
+      --border-color: #e6dcd3;
+      --primary: #7c5338;
+      --primary-hover: #5c3a21;
+      --primary-light: #f3ebe3;
       --success: #059669;
       --success-bg: #ecfdf5;
       --danger: #dc2626;
       --radius: 14px;
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      --shadow: 0 4px 6px -1px rgba(92, 58, 33, 0.06), 0 2px 4px -2px rgba(92, 58, 33, 0.05);
     }
 
     * {
@@ -130,8 +130,8 @@
     input[type="number"]:focus,
     select:focus {
       outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+      border-color: #9a6b4c;
+      box-shadow: 0 0 0 3px rgba(154, 107, 76, 0.22);
     }
 
     /* セレクトボックスの矢印 */
@@ -190,7 +190,7 @@
 
     /* メイン結果エリア */
     .result-card {
-      background: linear-gradient(145deg, #4f46e5, #3730a3);
+      background: linear-gradient(145deg, #7c5338, #5c3a21);
       color: #fff;
       border: none;
       text-align: center;
@@ -199,7 +199,7 @@
     }
 
     .result-card.idle {
-      background: linear-gradient(145deg, #64748b, #475569);
+      background: linear-gradient(145deg, #8c8279, #6b625a);
     }
 
     .result-card.achieved {
@@ -339,7 +339,7 @@
       font-size: 0.78rem;
       font-weight: 700;
       color: var(--text-sub);
-      background-color: #f9fafb;
+      background-color: #f8f3ee;
       white-space: nowrap;
     }
 
@@ -362,7 +362,7 @@
     }
 
     tbody tr:hover {
-      background-color: #f9fafb;
+      background-color: #f8f3ee;
     }
 
     tbody tr.selected {
@@ -372,7 +372,7 @@
     }
 
     tbody tr.selected td {
-      border-bottom-color: #c7d2fe;
+      border-bottom-color: #d6c5b5;
     }
 
     .t-badge {
@@ -406,7 +406,7 @@
 
     .version-info {
       font-size: 0.68rem;
-      color: #9ca3af;
+      color: #9c8f84;
       margin-top: 6px;
       letter-spacing: 0.03em;
     }
@@ -423,22 +423,18 @@
     <!-- 入力フォームカード -->
     <section class="card" aria-label="入力フォーム">
       <div class="form-group">
-        <label for="currentDeathPts">
-          <span class="label-badge">①</span>今のデスポイント
-        </label>
+        <label for="currentDeathPts">今の死亡数ポイント</label>
         <input type="number" id="currentDeathPts" min="0" inputmode="numeric">
         <div class="helper-text" id="deathPtsPreview">現在: -</div>
       </div>
 
       <div class="form-group">
-        <label for="currentPts">
-          <span class="label-badge">②</span>現在のポイント
-        </label>
+        <label for="currentPts">現在のポイント</label>
         <input type="number" id="currentPts" min="0" inputmode="numeric">
       </div>
 
       <div class="form-group">
-        <label for="tierSelect">使用する兵士ランク</label>
+        <label for="tierSelect">使用する兵士ランク（T）</label>
         <div class="select-wrapper">
           <select id="tierSelect">
             <option value="T1">T1 (4pt)</option>
@@ -464,16 +460,13 @@
     <!-- メイン結果カード -->
     <section class="card result-card idle" id="resultCard" aria-live="polite">
       <div class="result-subtitle" id="resultSubtitle">入力待ち</div>
-      <div class="result-main-value" id="resultMainValue">①と②を入力すると、必要な兵士数が自動計算されます</div>
+      <div class="result-main-value" id="resultMainValue" style="display: none;"></div>
+
 
       <div class="result-details" id="resultDetails" style="display: none;">
         <div class="result-detail-item">
-          <span class="result-detail-label">必要なデスポイント</span>
+          <span class="result-detail-label">必要な死亡数ポイント</span>
           <span class="result-detail-val" id="detailRequiredDeath">-</span>
-        </div>
-        <div class="result-detail-item">
-          <span class="result-detail-label">目標超過分（200pt刻み目安）</span>
-          <span class="result-detail-val" id="detailExcess">-</span>
         </div>
       </div>
 
@@ -497,7 +490,6 @@
               <th>ランク</th>
               <th>1人あたり</th>
               <th>必要人数</th>
-              <th>超過分</th>
             </tr>
           </thead>
           <tbody id="tierTableBody">
@@ -508,8 +500,7 @@
     </section>
 
     <footer>
-      ※必要人数は目標に確実に届くよう小数点以下を切り上げて計算しています。
-      <div class="version-info">ver. 202612270129</div>
+      <div class="version-info">ver. 202612280137</div>
     </footer>
   </div>
 
@@ -605,7 +596,6 @@
       const elResultMainValue = document.getElementById('resultMainValue');
       const elResultDetails = document.getElementById('resultDetails');
       const elDetailRequiredDeath = document.getElementById('detailRequiredDeath');
-      const elDetailExcess = document.getElementById('detailExcess');
       const elCopyBtn = document.getElementById('copyBtn');
       const elCopyBtnText = document.getElementById('copyBtnText');
 
@@ -617,27 +607,20 @@
       // 数値フォーマット用関数（3桁カンマ）
       const fmt = (num) => Number(num).toLocaleString('ja-JP');
 
-      // 超過デスポイントを「200pt刻みで獲得する前提」の目安文字列に整形
-      function formatExcessWith200Step(excessDeathPt) {
-        const safeExcess = Math.max(0, excessDeathPt);
-        const slotCount = (safeExcess / 200).toFixed(1).replace(/\.0$/, '');
-        const remainder = safeExcess % 200;
-        return `+${fmt(safeExcess)}（200pt枠: +${slotCount} / 端数+${fmt(remainder)}）`;
-      }
-
       // 計算と描画のメイン処理
       function calculate() {
         const deathRaw = elDeathPts.value.trim();
         const ptsRaw = elCurrentPts.value.trim();
         const selectedTier = elTierSelect.value;
         const tierInfo = TIER_POINTS.find((t) => t.tier === selectedTier) || TIER_POINTS[8];
-        // 初期状態（①または②が空欄のとき）
+        // 初期状態（未入力のとき）
         if (deathRaw === '' || ptsRaw === '') {
           elErrorMsg.style.display = 'none';
           elResultCard.classList.remove('achieved');
           elResultCard.classList.add('idle');
           elResultSubtitle.textContent = '入力待ち';
-          elResultMainValue.textContent = '①と②を入力すると、必要な兵士数が自動計算されます';
+          elResultMainValue.textContent = '';
+          elResultMainValue.style.display = 'none';
           elResultDetails.style.display = 'none';
           elCopyBtn.disabled = true;
           elCopyBtn.style.display = 'none';
@@ -657,6 +640,7 @@
         }
         elErrorMsg.style.display = 'none';
         elResultCard.classList.remove('idle');
+        elResultMainValue.style.display = 'block';
 
         // 1. 必要な荒野ポイント
         const neededEventPt = TARGET_POINTS - currentEventPt;
@@ -689,18 +673,15 @@
         // 5. 必要な追加デスポイント
         const neededDeathPt = Math.max(0, targetDeathPt - currentDeathPt);
 
-        // 6. 必要人数と超過分
+        // 6. 必要人数
         const requiredCount = Math.ceil(neededDeathPt / tierInfo.pts);
-        const excess = requiredCount * tierInfo.pts - neededDeathPt;
-        const excessFormatted = formatExcessWith200Step(excess);
 
         // メイン結果の反映
         elResultSubtitle.textContent = `${tierInfo.tier}（${tierInfo.pts}pt/人）の必要人数`;
         elResultMainValue.innerHTML = `${fmt(requiredCount)}<span class="result-unit">人</span>`;
         elDetailRequiredDeath.textContent = fmt(neededDeathPt);
-        elDetailExcess.textContent = excessFormatted;
 
-        latestCopyText = `${tierInfo.tier}: ${fmt(requiredCount)}人（必要デスポイント: ${fmt(neededDeathPt)} / 超過: ${excessFormatted}）`;
+        latestCopyText = `${tierInfo.tier}: ${fmt(requiredCount)}人（必要死亡数ポイント: ${fmt(neededDeathPt)}）`;
 
         // 一覧テーブルの反映
         renderTable(neededDeathPt, selectedTier, false);
@@ -718,17 +699,13 @@
               <td><span class="t-badge">${tier}</span></td>
               <td>${pts} pt</td>
               <td>-</td>
-              <td>-</td>
             `;
           } else {
             const count = isAchieved ? 0 : Math.ceil(requiredDeath / pts);
-            const excess = isAchieved ? 0 : count * pts - requiredDeath;
-            const excessLabel = isAchieved ? '+0（200pt枠: +0 / 端数+0）' : formatExcessWith200Step(excess);
             tr.innerHTML = `
               <td><span class="t-badge">${tier}</span></td>
               <td>${pts} pt</td>
               <td>${fmt(count)}人</td>
-              <td>${excessLabel}</td>
             `;
           }
 
